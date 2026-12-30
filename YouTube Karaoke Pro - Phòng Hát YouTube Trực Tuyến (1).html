@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Bổ sung referrer policy để tránh lỗi 153 từ trình phát nhúng YouTube -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>YouTube Karaoke Pro</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tải Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        neon: {
+                            purple: '#a855f7',
+                            cyan: '#06b6d4',
+                            pink: '#ec4899',
+                            dark: '#07070f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #06060d;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(168, 85, 247, 0.16) 0px, transparent 48%),
+                radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.14) 0px, transparent 48%),
+                radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(15, 15, 30, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(168, 85, 247, 0.18);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+        }
+
+        .neon-gradient-text {
+            background: linear-gradient(90deg, #c084fc 0%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .neon-btn {
+            background: linear-gradient(135deg, #9333ea 0%, #0891b2 100%);
+            box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+        }
+        .neon-btn:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+        }
+
+        /* Custom Range Slider */
+        input[type="range"].studio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.12);
+            height: 5px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #22d3ee;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].studio-slider.purple::-webkit-slider-thumb {
+            background: #c084fc;
+            box-shadow: 0 0 10px rgba(192, 132, 252, 0.8);
+        }
+        input[type="range"].studio-slider.pink::-webkit-slider-thumb {
+            background: #f472b6;
+            box-shadow: 0 0 10px rgba(244, 114, 182, 0.8);
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(168, 85, 247, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(168, 85, 247, 0.65);
+        }
+
+        @keyframes pulse-rec {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-rec {
+            animation: pulse-rec 1.1s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-purple-500/40 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Header & Thanh tìm kiếm thông minh -->
+    <header class="glass sticky top-0 z-30 border-b border-purple-500/20">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+            <!-- Logo -->
+            <div class="flex items-center justify-between md:justify-start gap-3 flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl neon-btn flex items-center justify-center">
+                        <i class="fa-solid fa-microphone-lines text-white text-base"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-base sm:text-lg font-extrabold tracking-tight neon-gradient-text leading-none">
+                            YouTube Karaoke Pro
+                        </h1>
+                        <p class="text-[10px] text-slate-400 font-medium mt-0.5">Tìm kiếm • Hàng đợi • Live Mic FX</p>
+                    </div>
+                </div>
+
+                <!-- Nút Cài đặt API Key (Mobile) -->
+                <button id="btn-open-api-mobile" class="md:hidden px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300 flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-key text-cyan-400"></i>
+                    <span>API</span>
+                </button>
+            </div>
+
+            <!-- Ô tìm kiếm / Dán link YouTube -->
+            <form id="search-form" class="flex-1 flex items-center gap-2">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-xs"></i>
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Tìm tên bài hát, ca sĩ hoặc dán link YouTube / Video ID..."
+                        class="w-full bg-black/45 border border-white/15 focus:border-cyan-400 rounded-xl pl-9 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder-slate-400 outline-none transition"
+                    >
+                    <button type="button" id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <button type="submit" class="px-4 py-2.5 rounded-xl neon-btn text-xs sm:text-sm font-bold text-white transition flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-play"></i>
+                    <span class="hidden sm:inline">Tìm / Phát</span>
+                </button>
+            </form>
+
+            <!-- Tùy chọn tự nối "karaoke" + Nút API Key (Desktop) -->
+            <div class="hidden md:flex items-center gap-2.5 flex-shrink-0">
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/10">
+                    <input type="checkbox" id="chk-auto-karaoke" checked class="accent-cyan-400 rounded cursor-pointer">
+                    <span>Tự thêm "karaoke"</span>
+                </label>
+                <button id="btn-open-api" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-purple-500/20 border border-white/10 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-gear text-purple-400"></i>
+                    <span>API Key</span>
+                    <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Cột trái (8/12): Trình phát YouTube + Điều khiển Micro -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+
+            <!-- Trình phát YouTube 16:9 -->
+            <section id="player-card" class="glass rounded-2xl overflow-hidden flex flex-col">
+                <div class="relative w-full aspect-video bg-black">
+                    <div id="yt-player-container" class="w-full h-full flex items-center justify-center">
+                        <div class="text-center p-6 max-w-md">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-500/25 to-cyan-500/25 border border-purple-400/30 flex items-center justify-center">
+                                <i class="fa-brands fa-youtube text-3xl text-rose-500"></i>
+                            </div>
+                            <h2 class="font-display text-base sm:text-lg font-bold text-white">Sẵn sàng hát Karaoke</h2>
+                            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                                Dán link YouTube vào thanh tìm kiếm phía trên hoặc chọn một bài hát ở bảng <b>Tìm kiếm / Gợi ý</b> bên phải để bắt đầu ngay.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Lớp phủ thông báo lỗi thân thiện khi YouTube báo lỗi 153 / 150 / 101 -->
+                    <div id="player-error-overlay" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-5 z-20">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-400 text-xl"></i>
+                        </div>
+                        <h3 id="player-error-title" class="text-sm sm:text-base font-bold text-white">Không thể phát video nhúng</h3>
+                        <p id="player-error-desc" class="text-xs text-slate-300 mt-1.5 max-w-md leading-relaxed">
+                            Trình phát YouTube đang gặp giới hạn nhúng. Hãy thử đổi chế độ phát (Thường / No-Cookie), tải lại trình phát hoặc mở bằng trình duyệt ngoài (Chrome qua http/https).
+                        </p>
+                        <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+                            <button id="btn-error-switch-mode" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white transition cursor-pointer">
+                                <i class="fa-solid fa-right-left mr-1"></i> Đổi chế độ phát
+                            </button>
+                            <button id="btn-error-reload" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition cursor-pointer">
+                                <i class="fa-solid fa-rotate-right mr-1"></i> Tải lại player
+                            </button>
+                            <a id="btn-error-open-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition">
+                                <i class="fa-brands fa-youtube mr-1"></i> Mở trên YouTube
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thông tin bài đang phát & Điều khiển -->
+                <div class="p-3 sm:p-4 border-t border-white/10 bg-black/30 flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span id="now-playing-dot" class="w-2 h-2 rounded-full bg-slate-500 flex-shrink-0"></span>
+                                <h2 id="now-playing-title" class="text-sm sm:text-base font-bold text-white truncate">Chưa chọn bài hát</h2>
+                            </div>
+                            <p id="now-playing-channel" class="text-[11px] text-cyan-300/80 truncate mt-0.5 pl-4">YouTube IFrame Player</p>
+                        </div>
+                        <button id="btn-fullscreen" title="Toàn màn hình" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 text-xs flex-shrink-0 transition cursor-pointer">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="btn-play-pause" class="px-4 py-2 rounded-xl neon-btn text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer">
+                                <i id="icon-play-pause" class="fa-solid fa-play"></i>
+                                <span id="text-play-pause">Phát</span>
+                            </button>
+                            <button id="btn-next" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-slate-100 transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-forward-step text-cyan-300"></i>
+                                <span>Bài tiếp</span>
+                            </button>
+                            <button id="btn-repeat" title="Lặp lại bài hiện tại" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-400 transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-repeat"></i>
+                                <span class="hidden sm:inline">Lặp lại</span>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/10">
+                            <i class="fa-solid fa-gauge-high text-xs text-purple-400"></i>
+                            <span class="text-[11px] text-slate-400">Tốc độ:</span>
+                            <select id="tempo-select" class="bg-transparent text-xs font-bold text-white outline-none cursor-pointer">
+                                <option value="0.5" class="bg-slate-900">0.5x</option>
+                                <option value="0.75" class="bg-slate-900">0.75x</option>
+                                <option value="0.85" class="bg-slate-900">0.85x</option>
+                                <option value="1" selected class="bg-slate-900">1.0x</option>
+                                <option value="1.1" class="bg-slate-900">1.1x</option>
+                                <option value="1.25" class="bg-slate-900">1.25x</option>
+                                <option value="1.5" class="bg-slate-900">1.5x</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Thanh công cụ sửa lỗi nhúng nhanh -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btn-toggle-host" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-purple-500/20 border border-white/10 text-[11px] font-semibold text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-shield-halved text-cyan-400"></i>
+                                <span id="text-player-host">Chế độ: Thường</span>
+                            </button>
+                            <button id="btn-reload-player" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-rotate-right text-purple-300"></i>
+                                <span>Tải lại player</span>
+                            </button>
+                        </div>
+                        <a id="btn-open-current-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-[11px] font-semibold text-rose-200 transition items-center gap-1.5">
+                            <i class="fa-brands fa-youtube text-rose-400"></i>
+                            <span>Mở trên YouTube</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Thanh điều khiển Micro Karaoke phía dưới (Gọn gàng, chuyên nghiệp) -->
+            <section class="glass rounded-2xl p-4 flex flex-col gap-3.5 border-purple-500/25">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-cyan-400"></i>
+                        <h3 class="text-sm font-bold text-white">Điều khiển Micro Karaoke</h3>
+                        <span id="mic-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/10">Đang tắt</span>
+                    </div>
+
+                    <!-- Volume meter bar trực quan -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Mức Mic</span>
+                        <div class="w-24 sm:w-32 h-2.5 bg-black/50 rounded-full overflow-hidden border border-white/10">
+                            <div id="mic-meter-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-purple-400 to-rose-500 transition-all duration-75"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cảnh báo gọn khi bật Live Monitor -->
+                <div id="headphone-warning" class="hidden items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px]">
+                    <i class="fa-solid fa-headphones text-amber-400"></i>
+                    <span>Đang bật <b>Live Monitor</b> — vui lòng đeo tai nghe để tránh tiếng hú rít (feedback).</span>
+                </div>
+
+                <!-- 3 nút chính: Mic / Live Monitor / Ghi âm -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button id="btn-mic" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i id="icon-mic" class="fa-solid fa-microphone-slash text-slate-400"></i>
+                        <span id="text-mic">Bật Micro</span>
+                    </button>
+                    <button id="btn-monitor" class="py-2.5 px-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-xs font-bold text-cyan-200 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i id="icon-monitor" class="fa-solid fa-ear-listen text-cyan-300"></i>
+                        <span id="text-monitor">Live: BẬT</span>
+                    </button>
+                    <button id="btn-record" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-rose-500/35 text-xs font-bold text-rose-200 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i id="icon-record" class="fa-solid fa-circle text-rose-500 text-[10px]"></i>
+                        <span id="text-record">Ghi âm</span>
+                    </button>
+                </div>
+
+                <!-- 3 thanh trượt chỉnh Mic FX -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="font-semibold text-slate-300">Âm lượng Mic</span>
+                            <span id="val-mic-vol" class="font-mono text-purple-300 font-bold">100%</span>
+                        </div>
+                        <input type="range" id="slider-mic-vol" min="0" max="1.5" step="0.01" value="1" class="studio-slider purple w-full">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="font-semibold text-slate-300">Echo (Độ vang)</span>
+                            <span id="val-echo" class="font-mono text-pink-300 font-bold">30%</span>
+                        </div>
+                        <input type="range" id="slider-echo" min="0" max="0.85" step="0.01" value="0.3" class="studio-slider pink w-full">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="font-semibold text-slate-300">Reverb (Không gian)</span>
+                            <span id="val-reverb" class="font-mono text-cyan-300 font-bold">25%</span>
+                        </div>
+                        <input type="range" id="slider-reverb" min="0" max="0.8" step="0.01" value="0.25" class="studio-slider w-full">
+                    </div>
+                </div>
+
+                <!-- Kết quả bản ghi âm giọng hát -->
+                <div id="recording-box" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                        <span class="text-xs font-bold text-emerald-200">Bản thu mic</span>
+                        <span id="rec-size" class="text-[10px] font-mono text-emerald-300/80"></span>
+                    </div>
+                    <audio id="rec-audio" controls class="flex-1 h-8 min-w-0"></audio>
+                    <a id="rec-download" download="karaoke-vocal.webm" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white text-center transition flex-shrink-0">
+                        <i class="fa-solid fa-download mr-1"></i> Tải về
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- Cột phải (4/12): Tabs Hàng đợi & Tìm kiếm / Gợi ý -->
+        <aside class="lg:col-span-4 glass rounded-2xl overflow-hidden flex flex-col max-h-[680px]">
+            <!-- Tabs -->
+            <div class="grid grid-cols-2 border-b border-white/10 bg-black/30">
+                <button id="tab-btn-discover" class="py-3 text-xs font-bold text-white border-b-2 border-cyan-400 bg-white/5 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-compass text-cyan-400"></i>
+                    <span>Tìm kiếm / Gợi ý</span>
+                </button>
+                <button id="tab-btn-queue" class="py-3 text-xs font-bold text-slate-400 border-b-2 border-transparent hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-list-ol text-purple-400"></i>
+                    <span>Hàng đợi</span>
+                    <span id="queue-count-badge" class="px-1.5 py-0.5 rounded-full bg-purple-500/25 text-purple-200 text-[10px]">0</span>
+                </button>
+            </div>
+
+            <!-- Panel: Tìm kiếm / Gợi ý -->
+            <div id="panel-discover" class="flex-1 flex flex-col overflow-hidden">
+                <!-- Bộ lọc thể loại khi dùng gợi ý sẵn -->
+                <div id="category-bar" class="px-3 py-2.5 border-b border-white/5 flex items-center gap-1.5 overflow-x-auto flex-shrink-0">
+                    <button data-cat="Tất cả" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white flex-shrink-0 cursor-pointer">Tất cả</button>
+                    <button data-cat="Việt Nam" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 text-slate-300 hover:bg-white/10 flex-shrink-0 cursor-pointer">Việt Nam</button>
+                    <button data-cat="Bolero" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 text-slate-300 hover:bg-white/10 flex-shrink-0 cursor-pointer">Bolero</button>
+                    <button data-cat="Ballad" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 text-slate-300 hover:bg-white/10 flex-shrink-0 cursor-pointer">Ballad</button>
+                    <button data-cat="US-UK" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 text-slate-300 hover:bg-white/10 flex-shrink-0 cursor-pointer">US-UK</button>
+                </div>
+
+                <!-- Nút mở nhanh tìm kiếm YouTube khi chưa có API Key -->
+                <div id="youtube-external-hint" class="px-3 pt-2.5 flex-shrink-0">
+                    <a id="link-open-yt-search" href="https://www.youtube.com/results?search_query=karaoke+viet+nam" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-[11px] font-bold flex items-center justify-center gap-2 transition">
+                        <i class="fa-brands fa-youtube text-rose-400"></i>
+                        <span>Mở tìm kiếm trên YouTube</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                </div>
+
+                <!-- Danh sách video -->
+                <div id="discover-list" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
+                    <!-- Render bằng JS -->
+                </div>
+            </div>
+
+            <!-- Panel: Hàng đợi -->
+            <div id="panel-queue" class="hidden flex-1 flex-col overflow-hidden">
+                <div class="px-3 py-2 border-b border-white/5 flex items-center justify-between flex-shrink-0">
+                    <span class="text-[11px] text-slate-400">Tự động lưu trên trình duyệt</span>
+                    <button id="btn-clear-queue" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 cursor-pointer">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Xóa tất cả
+                    </button>
+                </div>
+                <div id="queue-list" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
+                    <!-- Render bằng JS -->
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modal Cài đặt YouTube Data API Key -->
+    <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="glass rounded-2xl max-w-md w-full p-5 flex flex-col gap-4 border-purple-400/35">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-cyan-400"></i>
+                    <span>Cài đặt YouTube Data API v3</span>
+                </h3>
+                <button id="btn-close-api" class="text-slate-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Nhập API Key của riêng bạn (Google Cloud Console → bật <b>YouTube Data API v3</b> → tạo khóa API) để tìm kiếm video karaoke trực tiếp ngay trong web. Key được lưu cục bộ trong <b>localStorage</b> của trình duyệt.
+            </p>
+            <div class="flex flex-col gap-1.5">
+                <label for="api-key-input" class="text-[11px] font-semibold text-slate-400">YouTube Data API Key</label>
+                <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full bg-black/50 border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none">
+            </div>
+            <div class="flex items-center gap-2 justify-end pt-1">
+                <button id="btn-remove-api" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-xs font-semibold text-rose-300 transition cursor-pointer">
+                    Xóa Key
+                </button>
+                <button id="btn-save-api" class="px-4 py-2 rounded-xl neon-btn text-xs font-bold text-white transition cursor-pointer">
+                    Lưu cài đặt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * 1. DANH MỤC GỢI Ý SẴN (KHI CHƯA CÓ YOUTUBE API KEY)
+         * =========================================================================
+         */
+        const SUGGESTED_SONGS = [
+            { id: 'jfKfPfyJRdk', title: 'Lofi Chill Beat Karaoke / Backing Track', channel: 'Lofi Girl', category: 'US-UK' },
+            { id: '4xDzrJKXOOY', title: 'Synthwave Neon Karaoke Beat', channel: 'Lofi Synthwave', category: 'US-UK' },
+            { id: '5qap5aO4i9A', title: 'Acoustic Guitar Ballad Beat', channel: 'Acoustic Studio', category: 'Ballad' },
+            { id: 'DWcJFNfaw9c', title: 'Smooth Night Ballad Backing Track', channel: 'Night Melody', category: 'Ballad' },
+            { id: '7NOSDKb0HlU', title: 'Relaxing Piano Karaoke Beat', channel: 'Piano Beats', category: 'Việt Nam' },
+            { id: 'lTRiuFIWV54', title: 'Midnight Study & Sing Beat', channel: 'Chill Vibes', category: 'Việt Nam' },
+            { id: 'rUxyKA_-grg', title: 'Bolero Guitar Mộc Backing Track', channel: 'Bolero Acoustic', category: 'Bolero' },
+            { id: 'f02mOEt11OQ', title: 'Slow Bolero Night Beat', channel: 'Mộc Studio', category: 'Bolero' },
+        ];
+
+        /**
+         * =========================================================================
+         * 2. TRẠNG THÁI ỨNG DỤNG (STATE) & LOCALSTORAGE
+         * =========================================================================
+         */
+        const LS_QUEUE_KEY = 'yt_karaoke_pro_queue_v1';
+        const LS_API_KEY = 'yt_karaoke_pro_api_key_v1';
+
+        let ytPlayer = null;
+        let ytApiReady = false;
+        let isPlayerPlaying = false;
+        let isRepeatOn = false;
+        let useNoCookieHost = false; // false = youtube.com, true = youtube-nocookie.com
+
+        let queue = JSON.parse(localStorage.getItem(LS_QUEUE_KEY) || '[]');
+        let currentIndex = -1;
+        let currentVideo = null;
+        let apiKey = localStorage.getItem(LS_API_KEY) || '';
+        let selectedCategory = 'Tất cả';
+        let discoverItems = [...SUGGESTED_SONGS];
+
+        // Web Audio API (Micro, Live Monitor, Echo, Reverb, Meter, Ghi âm)
+        let audioCtx = null;
+        let micStream = null;
+        let micSource = null;
+        let micGainNode = null;
+        let micAnalyser = null;
+        let micMeterData = null;
+        let meterRafId = null;
+        let echoDelayNode = null;
+        let echoFeedbackNode = null;
+        let echoWetGain = null;
+        let reverbNode = null;
+        let reverbWetGain = null;
+        let micMixBus = null;
+        let monitorGainNode = null;
+        let recordDestNode = null;
+        let isMicOn = false;
+        let isLiveMonitorOn = true;
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        /**
+         * =========================================================================
+         * 3. HÀM TIỆN ÍCH
+         * =========================================================================
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-slate-900/95 border-cyan-500/45 text-cyan-200',
+                success: 'bg-slate-900/95 border-emerald-500/45 text-emerald-200',
+                warning: 'bg-slate-900/95 border-amber-500/45 text-amber-200',
+                error: 'bg-slate-900/95 border-rose-500/45 text-rose-200'
+            };
+            const icons = {
+                info: 'fa-circle-info',
+                success: 'fa-circle-check',
+                warning: 'fa-triangle-exclamation',
+                error: 'fa-circle-xmark'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 translate-x-4 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-x-4', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-x-4', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function extractYouTubeId(input) {
+            const trimmed = (input || '').trim();
+            if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+            const match = trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+            return match ? match[1] : null;
+        }
+
+        function getThumb(videoId, provided) {
+            return provided || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+        }
+
+        function saveQueue() {
+            localStorage.setItem(LS_QUEUE_KEY, JSON.stringify(queue));
+            document.getElementById('queue-count-badge').textContent = queue.length;
+        }
+
+        function updateApiIndicator() {
+            const dot = document.getElementById('api-status-dot');
+            const hint = document.getElementById('youtube-external-hint');
+            if (apiKey) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                hint.classList.add('hidden');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                hint.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * =========================================================================
+         * 4. YOUTUBE IFRAME PLAYER API
+         * =========================================================================
+         */
+        function loadYouTubeAPI() {
+            if (window.YT && window.YT.Player) {
+                ytApiReady = true;
+                return;
+            }
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            document.head.appendChild(tag);
+            window.onYouTubeIframeAPIReady = () => { ytApiReady = true; };
+        }
+
+        function playVideo(video) {
+            if (!video || !video.id) return;
+            currentVideo = video;
+            document.getElementById('now-playing-title').textContent = video.title || `Video (${video.id})`;
+            document.getElementById('now-playing-channel').textContent = video.channel || 'YouTube Karaoke';
+
+            const ytUrl = `https://www.youtube.com/watch?v=${video.id}`;
+            const openCurrentBtn = document.getElementById('btn-open-current-yt');
+            openCurrentBtn.href = ytUrl;
+            openCurrentBtn.classList.remove('hidden');
+            openCurrentBtn.classList.add('inline-flex');
+            document.getElementById('btn-error-open-yt').href = ytUrl;
+            hidePlayerError();
+
+            const host = useNoCookieHost ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+            const container = document.getElementById('yt-player-container');
+
+            if (!ytApiReady || !window.YT || !window.YT.Player) {
+                container.innerHTML = `<iframe class="w-full h-full" src="${host}/embed/${video.id}?autoplay=1&enablejsapi=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+                setPlayStateUI(true);
+                return;
+            }
+
+            if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+                ytPlayer.loadVideoById(video.id);
+                const rate = parseFloat(document.getElementById('tempo-select').value);
+                if (ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(rate);
+            } else {
+                container.innerHTML = '<div id="yt-iframe-target" class="w-full h-full"></div>';
+
+                const playerVars = {
+                    autoplay: 1,
+                    rel: 0,
+                    modestbranding: 1,
+                    playsinline: 1
+                };
+                // Chỉ truyền origin khi chạy qua giao thức http/https hợp lệ để tránh lỗi 153
+                if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                    playerVars.origin = window.location.origin;
+                }
+
+                ytPlayer = new YT.Player('yt-iframe-target', {
+                    width: '100%',
+                    height: '100%',
+                    host: host,
+                    videoId: video.id,
+                    playerVars: playerVars,
+                    events: {
+                        onReady: (e) => {
+                            // Bổ sung thuộc tính bảo mật & referrerPolicy cho iframe do YT.Player tạo ra
+                            try {
+                                const iframe = e.target.getIframe?.();
+                                if (iframe) {
+                                    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                                    iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+                                    iframe.setAttribute('allowfullscreen', '');
+                                }
+                            } catch (_) {}
+                            const rate = parseFloat(document.getElementById('tempo-select').value);
+                            e.target.setPlaybackRate(rate);
+                        },
+                        onStateChange: (e) => {
+                            if (e.data === YT.PlayerState.PLAYING) {
+                                hidePlayerError();
+                                setPlayStateUI(true);
+                            } else if (e.data === YT.PlayerState.PAUSED) {
+                                setPlayStateUI(false);
+                            } else if (e.data === YT.PlayerState.ENDED) {
+                                if (isRepeatOn) {
+                                    ytPlayer.seekTo(0);
+                                    ytPlayer.playVideo();
+                                } else {
+                                    playNext();
+                                }
+                            }
+                        },
+                        onError: (e) => {
+                            handlePlayerError(e.data);
+                        }
+                    }
+                });
+            }
+            renderQueue();
+        }
+
+        function showPlayerError(title, desc) {
+            const overlay = document.getElementById('player-error-overlay');
+            document.getElementById('player-error-title').textContent = title;
+            document.getElementById('player-error-desc').textContent = desc;
+            overlay.classList.remove('hidden');
+            setPlayStateUI(false);
+        }
+
+        function hidePlayerError() {
+            document.getElementById('player-error-overlay').classList.add('hidden');
+        }
+
+        function handlePlayerError(code) {
+            const modeLabel = useNoCookieHost ? 'No-Cookie' : 'Thường';
+            if (code === 153) {
+                showPlayerError(
+                    'Lỗi 153: Thiếu cấu hình nguồn phát',
+                    `Trình phát (${modeLabel}) bị thiếu thông tin referrer khi chạy trong môi trường nhúng này. Hãy thử bấm "Đổi chế độ phát", mở file index.html bằng trình duyệt ngoài (Chrome qua http/https), hoặc bấm "Mở trên YouTube".`
+                );
+            } else if (code === 101 || code === 150) {
+                showPlayerError(
+                    `Lỗi ${code}: Video chặn phát nhúng`,
+                    'Chủ sở hữu video này đã tắt quyền phát trên trang web khác. Hãy chọn bài hát khác trong danh sách hoặc bấm "Mở trên YouTube" để xem trực tiếp.'
+                );
+            } else {
+                showPlayerError(
+                    `Không thể phát video (Mã lỗi ${code})`,
+                    'Đã xảy ra sự cố khi tải trình phát YouTube. Bạn có thể thử đổi chế độ phát, tải lại trình phát hoặc mở trực tiếp trên YouTube.'
+                );
+            }
+        }
+
+        function destroyAndReloadPlayer() {
+            if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+                try { ytPlayer.destroy(); } catch (_) {}
+                ytPlayer = null;
+            }
+            if (currentVideo) {
+                playVideo(currentVideo);
+            } else {
+                hidePlayerError();
+            }
+        }
+
+        function togglePlayerHost() {
+            useNoCookieHost = !useNoCookieHost;
+            document.getElementById('text-player-host').textContent = useNoCookieHost
+                ? 'Chế độ: No-Cookie'
+                : 'Chế độ: Thường';
+            showToast(`Đã chuyển sang chế độ phát: ${useNoCookieHost ? 'No-Cookie' : 'Thường'}`, 'info');
+            destroyAndReloadPlayer();
+        }
+
+        function setPlayStateUI(playing) {
+            isPlayerPlaying = playing;
+            const icon = document.getElementById('icon-play-pause');
+            const text = document.getElementById('text-play-pause');
+            const dot = document.getElementById('now-playing-dot');
+            if (playing) {
+                icon.className = 'fa-solid fa-pause';
+                text.textContent = 'Tạm dừng';
+                dot.className = 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee] flex-shrink-0';
+            } else {
+                icon.className = 'fa-solid fa-play';
+                text.textContent = 'Phát';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500 flex-shrink-0';
+            }
+        }
+
+        function playNext() {
+            if (queue.length === 0) {
+                showToast('Hàng đợi đang trống!', 'info');
+                return;
+            }
+            currentIndex = (currentIndex + 1) % queue.length;
+            playVideo(queue[currentIndex]);
+        }
+
+        /**
+         * =========================================================================
+         * 5. TÌM KIẾM YOUTUBE DATA API V3 & GỢI Ý
+         * =========================================================================
+         */
+        async function searchYouTubeAPI(query) {
+            const autoKaraoke = document.getElementById('chk-auto-karaoke')?.checked ?? true;
+            const finalQuery = autoKaraoke && !query.toLowerCase().includes('karaoke') ? `${query} karaoke` : query;
+            const listEl = document.getElementById('discover-list');
+            listEl.innerHTML = `<div class="text-center py-8 text-xs text-cyan-300"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tìm kiếm trên YouTube...</div>`;
+
+            try {
+                const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q=${encodeURIComponent(finalQuery)}&key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!res.ok || data.error) {
+                    throw new Error(data.error?.message || 'Lỗi API Key hoặc hết hạn mức.');
+                }
+                discoverItems = (data.items || []).map(item => ({
+                    id: item.id.videoId,
+                    title: item.snippet.title,
+                    channel: item.snippet.channelTitle,
+                    thumb: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url
+                }));
+                document.getElementById('category-bar').classList.add('hidden');
+                renderDiscoverList();
+                showToast(`Tìm thấy ${discoverItems.length} video karaoke!`, 'success');
+            } catch (err) {
+                listEl.innerHTML = `<div class="p-4 text-center text-xs text-rose-300 bg-rose-500/10 rounded-xl border border-rose-500/30">${err.message}</div>`;
+                showToast('Không thể tìm qua API Key. Hãy kiểm tra lại cài đặt.', 'error');
+            }
+        }
+
+        function renderDiscoverList() {
+            const listEl = document.getElementById('discover-list');
+            listEl.innerHTML = '';
+            if (discoverItems.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Không tìm thấy bài phù hợp.</div>`;
+                return;
+            }
+            discoverItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'flex gap-2.5 p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/5 transition';
+                card.innerHTML = `
+                    <img src="${getThumb(item.id, item.thumb)}" alt="" class="w-24 h-14 object-cover rounded-lg flex-shrink-0 bg-black" onerror="this.src='https://placehold.co/160x90/1e1b4b/c084fc?text=Karaoke'">
+                    <div class="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-semibold text-white line-clamp-2 leading-snug">${item.title}</div>
+                            <div class="text-[10px] text-slate-400 truncate mt-0.5">${item.channel || 'YouTube'}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-1.5">
+                            <button class="btn-play-item px-2.5 py-1 rounded-md neon-btn text-[10px] font-bold text-white cursor-pointer">
+                                <i class="fa-solid fa-play mr-0.5"></i> Phát ngay
+                            </button>
+                            <button class="btn-add-item px-2.5 py-1 rounded-md bg-white/10 hover:bg-purple-500/30 text-[10px] font-semibold text-slate-200 cursor-pointer">
+                                + Hàng đợi
+                            </button>
+                        </div>
+                    </div>
+                `;
+                card.querySelector('.btn-play-item').addEventListener('click', () => {
+                    queue.unshift(item);
+                    currentIndex = 0;
+                    saveQueue();
+                    playVideo(item);
+                    showToast(`Đang phát: ${item.title}`, 'success');
+                });
+                card.querySelector('.btn-add-item').addEventListener('click', () => {
+                    queue.push(item);
+                    saveQueue();
+                    renderQueue();
+                    showToast('Đã thêm vào Hàng đợi!', 'info');
+                });
+                listEl.appendChild(card);
+            });
+        }
+
+        function filterSuggested() {
+            const q = document.getElementById('search-input').value.trim().toLowerCase();
+            discoverItems = SUGGESTED_SONGS.filter(song => {
+                const matchCat = selectedCategory === 'Tất cả' || song.category === selectedCategory;
+                const matchQ = !q || song.title.toLowerCase().includes(q) || song.channel.toLowerCase().includes(q) || song.category.toLowerCase().includes(q);
+                return matchCat && matchQ;
+            });
+            document.getElementById('category-bar').classList.remove('hidden');
+            renderDiscoverList();
+        }
+
+        /**
+         * =========================================================================
+         * 6. HÀNG ĐỢI (QUEUE)
+         * =========================================================================
+         */
+        function renderQueue() {
+            const listEl = document.getElementById('queue-list');
+            document.getElementById('queue-count-badge').textContent = queue.length;
+            if (queue.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">Hàng đợi đang trống.<br>Hãy thêm bài từ tab Tìm kiếm / Gợi ý.</div>`;
+                return;
+            }
+            listEl.innerHTML = '';
+            queue.forEach((item, idx) => {
+                const isActive = currentVideo && item.id === currentVideo.id && idx === currentIndex;
+                const row = document.createElement('div');
+                row.className = `flex items-center gap-2 p-2 rounded-xl border transition ${
+                    isActive
+                        ? 'bg-purple-500/20 border-purple-400/50 text-white'
+                        : 'bg-white/[0.03] border-white/5 text-slate-300 hover:bg-white/[0.07]'
+                }`;
+                row.innerHTML = `
+                    <button class="btn-q-play flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer">
+                        <span class="text-[10px] font-mono w-4 text-center ${isActive ? 'text-cyan-300 font-bold' : 'text-slate-500'}">${idx + 1}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold truncate">${item.title}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${item.channel || 'YouTube'}</div>
+                        </div>
+                    </button>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button class="btn-q-top p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-cyan-300 cursor-pointer" title="Đẩy lên ưu tiên">
+                            <i class="fa-solid fa-arrow-up text-[10px]"></i>
+                        </button>
+                        <button class="btn-q-del p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-rose-400 cursor-pointer" title="Xóa">
+                            <i class="fa-solid fa-trash-can text-[10px]"></i>
+                        </button>
+                    </div>
+                `;
+                row.querySelector('.btn-q-play').addEventListener('click', () => {
+                    currentIndex = idx;
+                    playVideo(item);
+                });
+                row.querySelector('.btn-q-top').addEventListener('click', () => {
+                    if (idx === 0) return;
+                    const [moved] = queue.splice(idx, 1);
+                    queue.unshift(moved);
+                    if (currentIndex === idx) currentIndex = 0;
+                    else if (currentIndex < idx && currentIndex >= 0) currentIndex++;
+                    saveQueue();
+                    renderQueue();
+                });
+                row.querySelector('.btn-q-del').addEventListener('click', () => {
+                    queue.splice(idx, 1);
+                    if (currentIndex >= queue.length) currentIndex = queue.length - 1;
+                    saveQueue();
+                    renderQueue();
+                });
+                listEl.appendChild(row);
+            });
+        }
+
+        function switchRightTab(tab) {
+            const btnD = document.getElementById('tab-btn-discover');
+            const btnQ = document.getElementById('tab-btn-queue');
+            const pD = document.getElementById('panel-discover');
+            const pQ = document.getElementById('panel-queue');
+
+            if (tab === 'discover') {
+                btnD.className = 'py-3 text-xs font-bold text-white border-b-2 border-cyan-400 bg-white/5 transition flex items-center justify-center gap-1.5 cursor-pointer';
+                btnQ.className = 'py-3 text-xs font-bold text-slate-400 border-b-2 border-transparent hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer';
+                pD.classList.remove('hidden'); pD.classList.add('flex');
+                pQ.classList.add('hidden'); pQ.classList.remove('flex');
+            } else {
+                btnQ.className = 'py-3 text-xs font-bold text-white border-b-2 border-purple-400 bg-white/5 transition flex items-center justify-center gap-1.5 cursor-pointer';
+                btnD.className = 'py-3 text-xs font-bold text-slate-400 border-b-2 border-transparent hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer';
+                pQ.classList.remove('hidden'); pQ.classList.add('flex');
+                pD.classList.add('hidden'); pD.classList.remove('flex');
+            }
+        }
+
+        /**
+         * =========================================================================
+         * 7. MICRO KARAOKE (WEB AUDIO API: LIVE MONITOR, ECHO, REVERB, METER, REC)
+         * =========================================================================
+         */
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+                micAnalyser = audioCtx.createAnalyser();
+                micAnalyser.fftSize = 64;
+                micMeterData = new Uint8Array(micAnalyser.frequencyBinCount);
+
+                monitorGainNode = audioCtx.createGain();
+                monitorGainNode.gain.value = isLiveMonitorOn ? 1 : 0;
+                monitorGainNode.connect(audioCtx.destination);
+
+                recordDestNode = audioCtx.createMediaStreamDestination();
+
+                micMixBus = audioCtx.createGain();
+                micMixBus.gain.value = 1;
+                micMixBus.connect(micAnalyser);
+                micMixBus.connect(monitorGainNode);
+                micMixBus.connect(recordDestNode);
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function createReverbImpulse(ctx, duration = 1.8, decay = 2.4) {
+            const length = ctx.sampleRate * duration;
+            const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+                const data = impulse.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                }
+            }
+            return impulse;
+        }
+
+        function updateMicMeter() {
+            if (!isMicOn || !micAnalyser) {
+                document.getElementById('mic-meter-bar').style.width = '0%';
+                return;
+            }
+            micAnalyser.getByteFrequencyData(micMeterData);
+            let sum = 0;
+            for (let i = 0; i < micMeterData.length; i++) sum += micMeterData[i];
+            const avg = sum / micMeterData.length;
+            const pct = Math.min(100, Math.round((avg / 140) * 100));
+            document.getElementById('mic-meter-bar').style.width = `${pct}%`;
+            meterRafId = requestAnimationFrame(updateMicMeter);
+        }
+
+        async function toggleMic() {
+            initAudioContext();
+            const btn = document.getElementById('btn-mic');
+            const icon = document.getElementById('icon-mic');
+            const text = document.getElementById('text-mic');
+            const badge = document.getElementById('mic-badge');
+            const warn = document.getElementById('headphone-warning');
+
+            if (!isMicOn) {
+                try {
+                    micStream = await navigator.mediaDevices.getUserMedia({
+                        audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false }
+                    });
+                    micSource = audioCtx.createMediaStreamSource(micStream);
+                    micGainNode = audioCtx.createGain();
+                    micGainNode.gain.value = parseFloat(document.getElementById('slider-mic-vol').value);
+
+                    echoDelayNode = audioCtx.createDelay();
+                    echoDelayNode.delayTime.value = 0.28;
+                    echoFeedbackNode = audioCtx.createGain();
+                    echoFeedbackNode.gain.value = 0.4;
+                    echoWetGain = audioCtx.createGain();
+                    echoWetGain.gain.value = parseFloat(document.getElementById('slider-echo').value);
+
+                    reverbNode = audioCtx.createConvolver();
+                    reverbNode.buffer = createReverbImpulse(audioCtx, 1.8, 2.4);
+                    reverbWetGain = audioCtx.createGain();
+                    reverbWetGain.gain.value = parseFloat(document.getElementById('slider-reverb').value);
+
+                    micSource.connect(micGainNode);
+                    micGainNode.connect(micMixBus);
+
+                    micGainNode.connect(echoDelayNode);
+                    echoDelayNode.connect(echoFeedbackNode);
+                    echoFeedbackNode.connect(echoDelayNode);
+                    echoDelayNode.connect(echoWetGain);
+                    echoWetGain.connect(micMixBus);
+
+                    micGainNode.connect(reverbNode);
+                    reverbNode.connect(reverbWetGain);
+                    reverbWetGain.connect(micMixBus);
+
+                    isMicOn = true;
+                    btn.className = 'py-2.5 px-2 rounded-xl neon-btn text-xs font-bold text-white transition flex items-center justify-center gap-2 cursor-pointer';
+                    icon.className = 'fa-solid fa-microphone text-white';
+                    text.textContent = 'Tắt Micro';
+                    badge.textContent = 'Đang bật';
+                    badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                    if (isLiveMonitorOn) { warn.classList.remove('hidden'); warn.classList.add('flex'); }
+                    updateMicMeter();
+                    showToast('Đã bật Micro Karaoke!', 'success');
+                } catch (err) {
+                    showToast('Không thể truy cập Micro. Vui lòng cấp quyền.', 'error');
+                }
+            } else {
+                if (isRecording) stopRecording();
+                if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+                cancelAnimationFrame(meterRafId);
+                isMicOn = false;
+                document.getElementById('mic-meter-bar').style.width = '0%';
+                btn.className = 'py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white transition flex items-center justify-center gap-2 cursor-pointer';
+                icon.className = 'fa-solid fa-microphone-slash text-slate-400';
+                text.textContent = 'Bật Micro';
+                badge.textContent = 'Đang tắt';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/10';
+                warn.classList.add('hidden'); warn.classList.remove('flex');
+                showToast('Đã tắt Micro.', 'info');
+            }
+        }
+
+        function toggleLiveMonitor() {
+            isLiveMonitorOn = !isLiveMonitorOn;
+            if (monitorGainNode && audioCtx) {
+                monitorGainNode.gain.setTargetAtTime(isLiveMonitorOn ? 1 : 0, audioCtx.currentTime, 0.03);
+            }
+            const btn = document.getElementById('btn-monitor');
+            const text = document.getElementById('text-monitor');
+            const warn = document.getElementById('headphone-warning');
+            if (isLiveMonitorOn) {
+                btn.className = 'py-2.5 px-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-xs font-bold text-cyan-200 transition flex items-center justify-center gap-2 cursor-pointer';
+                text.textContent = 'Live: BẬT';
+                if (isMicOn) { warn.classList.remove('hidden'); warn.classList.add('flex'); }
+            } else {
+                btn.className = 'py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-slate-400 transition flex items-center justify-center gap-2 cursor-pointer';
+                text.textContent = 'Live: TẮT';
+                warn.classList.add('hidden'); warn.classList.remove('flex');
+            }
+        }
+
+        async function toggleRecord() {
+            if (!isRecording) {
+                if (!isMicOn) {
+                    await toggleMic();
+                    if (!isMicOn) return;
+                }
+                recordedChunks = [];
+                mediaRecorder = new MediaRecorder(recordDestNode.stream);
+                mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                    const url = URL.createObjectURL(blob);
+                    document.getElementById('rec-audio').src = url;
+                    document.getElementById('rec-download').href = url;
+                    document.getElementById('rec-size').textContent = `${(blob.size / 1024).toFixed(0)} KB`;
+                    document.getElementById('recording-box').classList.remove('hidden');
+                    showToast('Đã lưu bản ghi âm giọng hát!', 'success');
+                };
+                mediaRecorder.start();
+                isRecording = true;
+                document.getElementById('icon-record').className = 'fa-solid fa-stop text-rose-400 animate-rec';
+                document.getElementById('text-record').textContent = 'Dừng ghi';
+                showToast('Đang ghi âm giọng Micro kèm Echo/Reverb...', 'warning');
+            } else {
+                stopRecording();
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) mediaRecorder.stop();
+            isRecording = false;
+            document.getElementById('icon-record').className = 'fa-solid fa-circle text-rose-500 text-[10px]';
+            document.getElementById('text-record').textContent = 'Ghi âm';
+        }
+
+        /**
+         * =========================================================================
+         * 8. KHỞI TẠO & GẮN SỰ KIỆN
+         * =========================================================================
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadYouTubeAPI();
+            updateApiIndicator();
+            renderDiscoverList();
+            renderQueue();
+
+            // Search / Paste link
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('btn-clear-search');
+            searchInput.addEventListener('input', () => {
+                const val = searchInput.value.trim();
+                clearBtn.classList.toggle('hidden', !val);
+                const ytSearchQuery = val ? `${val} karaoke` : 'karaoke viet nam';
+                document.getElementById('link-open-yt-search').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(ytSearchQuery)}`;
+                if (!apiKey && !extractYouTubeId(val)) filterSuggested();
+            });
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                clearBtn.classList.add('hidden');
+                filterSuggested();
+            });
+            document.getElementById('search-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = searchInput.value.trim();
+                if (!val) return;
+                const ytId = extractYouTubeId(val);
+                if (ytId) {
+                    const video = { id: ytId, title: `Video YouTube (${ytId})`, channel: 'Link trực tiếp' };
+                    queue.unshift(video);
+                    currentIndex = 0;
+                    saveQueue();
+                    playVideo(video);
+                    showToast('Đang phát link YouTube!', 'success');
+                    return;
+                }
+                switchRightTab('discover');
+                if (apiKey) {
+                    searchYouTubeAPI(val);
+                } else {
+                    filterSuggested();
+                    showToast('Chưa có API Key — hãy bấm "Mở tìm kiếm trên YouTube" hoặc dán link!', 'info');
+                }
+            });
+
+            // Category filter
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedCategory = btn.getAttribute('data-cat');
+                    document.querySelectorAll('.cat-btn').forEach(b => {
+                        b.className = 'cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 text-slate-300 hover:bg-white/10 flex-shrink-0 cursor-pointer';
+                    });
+                    btn.className = 'cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white flex-shrink-0 cursor-pointer';
+                    filterSuggested();
+                });
+            });
+
+            // Tabs
+            document.getElementById('tab-btn-discover').addEventListener('click', () => switchRightTab('discover'));
+            document.getElementById('tab-btn-queue').addEventListener('click', () => switchRightTab('queue'));
+            document.getElementById('btn-clear-queue').addEventListener('click', () => {
+                queue = [];
+                currentIndex = -1;
+                saveQueue();
+                renderQueue();
+                showToast('Đã xóa toàn bộ hàng đợi.', 'info');
+            });
+
+            // Player controls
+            document.getElementById('btn-play-pause').addEventListener('click', () => {
+                if (!ytPlayer) return;
+                if (isPlayerPlaying) ytPlayer.pauseVideo?.();
+                else ytPlayer.playVideo?.();
+            });
+            document.getElementById('btn-next').addEventListener('click', playNext);
+            document.getElementById('btn-repeat').addEventListener('click', (e) => {
+                isRepeatOn = !isRepeatOn;
+                const btn = e.currentTarget;
+                btn.className = isRepeatOn
+                    ? 'px-3 py-2 rounded-xl bg-purple-500/25 border border-purple-400/50 text-xs font-bold text-purple-200 transition flex items-center gap-1.5 cursor-pointer'
+                    : 'px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-slate-400 transition flex items-center gap-1.5 cursor-pointer';
+                showToast(isRepeatOn ? 'Đã bật lặp lại bài hiện tại' : 'Đã tắt lặp lại', 'info');
+            });
+            document.getElementById('tempo-select').addEventListener('change', (e) => {
+                const rate = parseFloat(e.target.value);
+                if (ytPlayer?.setPlaybackRate) ytPlayer.setPlaybackRate(rate);
+                showToast(`Tốc độ phát: ${rate}x`, 'info');
+            });
+            document.getElementById('btn-fullscreen').addEventListener('click', () => {
+                const el = document.getElementById('player-card');
+                if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
+                else document.exitFullscreen?.();
+            });
+            document.getElementById('btn-toggle-host').addEventListener('click', togglePlayerHost);
+            document.getElementById('btn-reload-player').addEventListener('click', () => {
+                showToast('Đang tải lại trình phát...', 'info');
+                destroyAndReloadPlayer();
+            });
+            document.getElementById('btn-error-switch-mode').addEventListener('click', togglePlayerHost);
+            document.getElementById('btn-error-reload').addEventListener('click', () => {
+                showToast('Đang thử tải lại trình phát...', 'info');
+                destroyAndReloadPlayer();
+            });
+
+            // Mic controls
+            document.getElementById('btn-mic').addEventListener('click', toggleMic);
+            document.getElementById('btn-monitor').addEventListener('click', toggleLiveMonitor);
+            document.getElementById('btn-record').addEventListener('click', toggleRecord);
+            document.getElementById('slider-mic-vol').addEventListener('input', (e) => {
+                const v = parseFloat(e.target.value);
+                document.getElementById('val-mic-vol').textContent = `${Math.round(v * 100)}%`;
+                if (micGainNode) micGainNode.gain.value = v;
+            });
+            document.getElementById('slider-echo').addEventListener('input', (e) => {
+                const v = parseFloat(e.target.value);
+                document.getElementById('val-echo').textContent = `${Math.round(v * 100)}%`;
+                if (echoWetGain) echoWetGain.gain.value = v;
+            });
+            document.getElementById('slider-reverb').addEventListener('input', (e) => {
+                const v = parseFloat(e.target.value);
+                document.getElementById('val-reverb').textContent = `${Math.round(v * 100)}%`;
+                if (reverbWetGain) reverbWetGain.gain.value = v;
+            });
+
+            // API Modal
+            const modal = document.getElementById('api-modal');
+            const openModal = () => {
+                document.getElementById('api-key-input').value = apiKey;
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+            };
+            const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+            document.getElementById('btn-open-api').addEventListener('click', openModal);
+            document.getElementById('btn-open-api-mobile').addEventListener('click', openModal);
+            document.getElementById('btn-close-api').addEventListener('click', closeModal);
+            document.getElementById('btn-save-api').addEventListener('click', () => {
+                apiKey = document.getElementById('api-key-input').value.trim();
+                if (apiKey) localStorage.setItem(LS_API_KEY, apiKey);
+                else localStorage.removeItem(LS_API_KEY);
+                updateApiIndicator();
+                closeModal();
+                showToast(apiKey ? 'Đã lưu YouTube API Key!' : 'Đã xóa API Key.', 'success');
+            });
+            document.getElementById('btn-remove-api').addEventListener('click', () => {
+                apiKey = '';
+                localStorage.removeItem(LS_API_KEY);
+                document.getElementById('api-key-input').value = '';
+                updateApiIndicator();
+                filterSuggested();
+                closeModal();
+                showToast('Đã xóa API Key.', 'info');
+            });
+        });
+    </script>
+</body>
+</html>
